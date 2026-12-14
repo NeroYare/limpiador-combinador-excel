@@ -1,0 +1,30 @@
+# Reglas de limpieza del combinador.
+# Edita este archivo para adaptar el limpiador a tus datos SIN tocar código.
+
+# Nombre canónico -> alias tal cual aparecen en los archivos sucios.
+column_aliases:
+  Fecha: ["fecha", "FECHA", "Fecha de emisión", "Fecha Emisión", "date", "Dia", "Día"]
+  Cliente: ["cliente", "CLIENTE", "Cliente / Razón Social", "Customer", "Comprador"]
+  Proveedor: ["proveedor", "PROVEEDOR", "Proveedor / Empresa", "Supplier", "Vendedor"]
+  Descripcion: ["descripcion", "DESCRIPCIÓN", "Descripción", "Description", "Concepto", "Detalle"]
+  Cantidad: ["cantidad", "CANTIDAD", "Qty", "Unidades", "Cant."]
+  Precio: ["precio", "PRECIO", "Precio unitario", "Unit Price", "P. Unitario"]
+  Importe: ["importe", "IMPORTE", "Importe total", "Amount", "Total línea"]
+  Moneda: ["moneda", "MONEDA", "Currency", "Divisa"]
+
+# Tipos de columna (la limpieza se aplica según esta lista).
+date_columns: ["Fecha"]
+number_columns: ["Cantidad", "Precio", "Importe"]
+text_columns: ["Cliente", "Proveedor", "Descripcion", "Moneda"]
+
+# Claves de deduplicación (tras normalizar). Conserva la primera fila.
+dedupe_keys: ["Fecha", "Cliente", "Descripcion", "Importe"]
+
+# Valores que cuentan como vacío.
+empty_sentinels: ["", "N/A", "NA", "null", "None", "-", "sin datos", "S/D"]
+
+# Columnas que deben existir tras limpiar (si faltan, se avisa en el informe).
+required_columns: ["Fecha", "Cliente", "Importe"]
+
+# Aceptar comas decimales europeas (1.234,56) además del formato Excel.
+decimal_comma: true

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+output/*.xlsx
+output/*.json
+!output/.gitkeep
+samples/sucios/*.xlsx
+samples/sucios/*.csv
+!samples/sucios/.gitkeep
+.DS_Store
