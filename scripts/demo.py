@@ -23,8 +23,8 @@ def main() -> None:
     print("== 1. Generando archivos sucios de ejemplo ==")
     generate()
 
-    dirty = ROOT / "samples" / "sucios"
-    out = ROOT / "output" / "combinado_limpio.xlsx"
+    dirty = ROOT / "samples" / "excel_sucios"
+    out = ROOT / "output" / "ventas_consolidadas.xlsx"
     config = CleanConfig.from_yaml(ROOT / "config.example.yaml")
 
     print("\n== 2. Limpiando y combinando ==")
@@ -37,7 +37,7 @@ def main() -> None:
     print("\n== 3. Exportando a Excel ==")
     export_cleaned(columns, rows, report, out)
     print(f"  Listo -> {out}")
-    print("  Hojas: Datos | Informe")
+    print("  Hojas: Resumen Gerencial | Datos Limpios | Informe")
 
 
 if __name__ == "__main__":

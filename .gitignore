@@ -9,7 +9,10 @@ build/
 output/*.xlsx
 output/*.json
 !output/.gitkeep
+!output/ventas_consolidadas.xlsx
 samples/sucios/*.xlsx
 samples/sucios/*.csv
 !samples/sucios/.gitkeep
+samples/excel_sucios/*.xlsx
+!samples/excel_sucios/.gitkeep
 .DS_Store

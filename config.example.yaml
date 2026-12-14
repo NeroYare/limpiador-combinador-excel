@@ -1,24 +1,23 @@
-# Reglas de limpieza del combinador.
+# Reglas de limpieza del combinador (sucursales Perú: Lima, Arequipa, Trujillo, Cusco).
 # Edita este archivo para adaptar el limpiador a tus datos SIN tocar código.
 
 # Nombre canónico -> alias tal cual aparecen en los archivos sucios.
 column_aliases:
-  Fecha: ["fecha", "FECHA", "Fecha de emisión", "Fecha Emisión", "date", "Dia", "Día"]
-  Cliente: ["cliente", "CLIENTE", "Cliente / Razón Social", "Customer", "Comprador"]
-  Proveedor: ["proveedor", "PROVEEDOR", "Proveedor / Empresa", "Supplier", "Vendedor"]
-  Descripcion: ["descripcion", "DESCRIPCIÓN", "Descripción", "Description", "Concepto", "Detalle"]
+  Fecha: ["fecha", "FECHA", "Fecha de venta", "Fecha de emisión", "date", "Dia", "Día"]
+  Cliente: ["cliente", "CLIENTE", "Nombre Cliente", "Cliente / Razón Social", "Customer", "Comprador"]
+  Producto: ["producto", "PRODUCTO", "Descripcion", "Descripción", "Description", "Concepto", "Detalle"]
   Cantidad: ["cantidad", "CANTIDAD", "Qty", "Unidades", "Cant."]
   Precio: ["precio", "PRECIO", "Precio unitario", "Unit Price", "P. Unitario"]
-  Importe: ["importe", "IMPORTE", "Importe total", "Amount", "Total línea"]
-  Moneda: ["moneda", "MONEDA", "Currency", "Divisa"]
+  Importe: ["importe", "IMPORTE", "Importe total", "Total", "Amount", "Total línea"]
+  Vendedor: ["vendedor", "VENDEDOR", "Sales Rep", "Vendedor/a"]
 
 # Tipos de columna (la limpieza se aplica según esta lista).
 date_columns: ["Fecha"]
 number_columns: ["Cantidad", "Precio", "Importe"]
-text_columns: ["Cliente", "Proveedor", "Descripcion", "Moneda"]
+text_columns: ["Cliente", "Producto", "Vendedor"]
 
 # Claves de deduplicación (tras normalizar). Conserva la primera fila.
-dedupe_keys: ["Fecha", "Cliente", "Descripcion", "Importe"]
+dedupe_keys: ["Fecha", "Cliente", "Producto", "Importe"]
 
 # Valores que cuentan como vacío.
 empty_sentinels: ["", "N/A", "NA", "null", "None", "-", "sin datos", "S/D"]

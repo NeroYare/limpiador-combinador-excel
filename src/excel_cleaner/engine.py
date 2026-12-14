@@ -1,7 +1,8 @@
 """Motor de limpieza + combinación.
 
 Pipeline (en este orden):
-    1. Leer cada archivo (Excel/CSV) con openpyxl/csv, fila 1 = encabezados.
+    1. Leer cada archivo (Excel/CSV) con openpyxl/csv y localizar la fila
+       de encabezados (puede no ser la fila 1: títulos/filas vacías antes).
     2. Normalizar encabezados con los alias de la config.
     3. Limpiar celdas por tipo (texto / número / fecha).
     4. Descartar filas totalmente vacías.
@@ -26,7 +27,24 @@ from .models import CleanConfig, CleanReport
 SUPPORTED_SUFFIXES = {".xlsx", ".xlsm", ".csv"}
 
 
-def _read_rows(path: Path) -> tuple[list[str], list[list[object]]]:
+def _find_header_row(rows: list[list[object]], alias_map: dict[str, str]) -> int:
+    """Índice de la fila de encabezados.
+
+    Es la primera fila con >= 3 celdas no vacías de las cuales al menos
+    2 coinciden (tras normalizar) con encabezados canónicos conocidos.
+    Así se saltan títulos y filas vacías iniciales de cada sucursal.
+    """
+    for i, row in enumerate(rows):
+        cells = [str(c).strip() for c in row if c is not None and str(c).strip()]
+        if len(cells) < 3:
+            continue
+        known = sum(1 for c in cells if c.lower() in alias_map)
+        if known >= 2:
+            return i
+    return 0
+
+
+def _read_rows(path: Path, alias_map: dict[str, str]) -> tuple[list[str], list[list[object]]]:
     """Devuelve (encabezados crudos, filas de datos) de un Excel o CSV."""
     if path.suffix.lower() == ".csv":
         with path.open(newline="", encoding="utf-8-sig") as fh:
@@ -38,9 +56,19 @@ def _read_rows(path: Path) -> tuple[list[str], list[list[object]]]:
         wb.close()
     if not rows:
         return [], []
-    headers = ["" if h is None else str(h) for h in rows[0]]
-    return headers, rows[1:]
+    idx = _find_header_row(rows, alias_map)
+    headers = ["" if h is None else str(h) for h in rows[idx]]
+    return headers, rows[idx + 1:]
 
+
+def _branch_from_filename(path: Path) -> str:
+    """'ventas_lima.xlsx' -> 'Lima'; 'caja_mayo.csv' -> 'Caja_mayo'."""
+    stem = path.stem
+    for prefix in ("ventas_", "reporte_", "caja_"):
+        if stem.lower().startswith(prefix):
+            stem = stem[len(prefix):]
+            break
+    return stem.replace("_", " ").title() if stem else path.stem
 
 def collect_files(inputs: list[str | Path], *, recursive: bool = False) -> list[Path]:
     """Resuelve archivos/carpetas a una lista ordenada de Excel/CSV."""
@@ -89,7 +117,7 @@ def clean_and_combine(
 
     for path in files:
         try:
-            raw_headers, raw_rows = _read_rows(path)
+            raw_headers, raw_rows = _read_rows(path, alias_map)
         except Exception as exc:  # un archivo corrupto no tumba el lote
             report.errors.append(f"{path.name}: no se pudo leer ({exc})")
             continue
@@ -116,6 +144,12 @@ def clean_and_combine(
                     report.cells_cleaned += 1
                     report.fixes_by_column[header] = report.fixes_by_column.get(header, 0) + 1
                 row[header] = cleaned
+            # Procedencia: sucursal inferida del nombre de archivo
+            # (ventas_lima.xlsx -> Lima). Solo si no viene en los datos.
+            if "Sucursal" not in row:
+                row["Sucursal"] = _branch_from_filename(path)
+                if "Sucursal" not in columns:
+                    columns.append("Sucursal")
             rows.append(row)
 
     # Columnas obligatorias ausentes.
@@ -139,7 +173,13 @@ def clean_and_combine(
     # Ordenar por la primera columna de fecha configurada, si existe.
     date_col = config.date_columns[0] if config.date_columns else None
     if date_col and date_col in columns:
-        rows.sort(key=lambda r: (r.get(date_col) is None, r.get(date_col)))
+        rows.sort(key=lambda r: (r.get(date_col) is None, r.get(date_col), str(r.get("Sucursal") or "")))
+
+    # Sucursal como segunda columna (tras Fecha) si existe.
+    if "Sucursal" in columns:
+        columns.remove("Sucursal")
+        pos = columns.index("Fecha") + 1 if "Fecha" in columns else 0
+        columns.insert(pos, "Sucursal")
 
     report.rows_out = len(rows)
     return columns, rows, report

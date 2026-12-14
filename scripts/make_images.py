@@ -52,9 +52,9 @@ def make_hero() -> Path:
            font=_font(24), fill=GREY)
 
     cards = [
-        ("1 · SUCIOS", "3 archivos desordenados\nExcel + CSV, alias y duplicados"),
+        ("1 · SUCIOS", "4 sucursales (Lima, Arequipa,\nTrujillo, Cusco) con alias y duplicados"),
         ("2 · LIMPIEZA", "Fechas, importes, textos y\nduplicados normalizados"),
-        ("3 · EXCEL LIMPIO", "Datos combinados + Informe\nauditable de correcciones"),
+        ("3 · EXCEL LIMPIO", "Resumen Gerencial + Datos Limpios\n+ gráfico por sucursal"),
     ]
     cw, ch, gap, y0 = 420, 200, 40, 360
     x = 60
@@ -74,10 +74,10 @@ def make_hero() -> Path:
 
     d.text((60, 615), "Demo en vivo:", font=_font(28, bold=True), fill=NAVY)
     kpis = [
-        ("3", "archivos combinados"),
-        ("20 → 16", "filas sucias → limpias"),
+        ("4", "sucursales combinadas"),
+        ("62 → 60", "filas sucias → limpias"),
         ("2", "duplicados eliminados"),
-        ("83", "celdas corregidas"),
+        ("217", "celdas corregidas"),
     ]
     x = 60
     for value, label in kpis:
@@ -117,19 +117,19 @@ def make_before_after() -> Path:
                 y += 28
             y += 4
 
-    table(40, "ANTES · sucio", ["FECHA  ·  CLIENTE  ·  IMPORTE"], [
-        ["15/01/2026 · taller ruiz · 1.200,00 €"],
-        ["2026-01-18 · CAFÉ CENTRAL · 114,00"],
-        ["20 de enero · Greenfield · $3,000.00"],
-        ["(vacía) · N/A · S/ 370.00"],
-        ["10/03/2026 · TALLER RUIZ (duplicado)"],
+    table(40, "ANTES · sucio (Lima)", ["FECHA  ·  CLIENTE  ·  IMPORTE"], [
+        ["05/01/2026 · minimarket andes · S/ 370,00"],
+        ["2026-01-08 · CAFÉ CENTRAL · S/ 1.050,00"],
+        ["12 de enero · Librería El Saber · S/ 325"],
+        ["(2 filas vacías arriba) · CLIENTE"],
+        ["05/01/2026 · Minimarket (duplicado)"],
     ], RED)
-    table(840, "DESPUÉS · limpio", ["Fecha  ·  Cliente  ·  Importe"], [
-        ["15/01/2026 · Taller ruiz · 1200,00"],
-        ["18/01/2026 · Café central · 114,00"],
-        ["20/01/2026 · Greenfield · 3000,00"],
+    table(840, "DESPUÉS · limpio", ["Fecha  ·  Sucursal  ·  Cliente  ·  Importe"], [
+        ["05/01/2026 · Lima · Minimarket Andes · 370"],
+        ["08/01/2026 · Lima · Café Central · 1050"],
+        ["12/01/2026 · Lima · Librería El Saber · 325"],
         ["Ordenado por fecha · sin duplicados"],
-        ["+ Hoja Informe auditable"],
+        ["+ Resumen Gerencial e Informe"],
     ], GREEN)
 
     d.text((60, 665), "Mismo contenido, sin ruido: una sola tabla lista para pivotar, filtrar y analizar.",

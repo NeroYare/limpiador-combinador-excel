@@ -39,7 +39,7 @@ def _write_dirty(path: Path) -> None:
 def test_clean_and_combine_dedupes_and_normalizes(tmp_path, config):
     _write_dirty(tmp_path / "sucio.xlsx")
     columns, rows, report = clean_and_combine([tmp_path], config)
-    assert columns == ["Fecha", "Cliente", "Descripcion", "Importe"]
+    assert columns == ["Fecha", "Sucursal", "Cliente", "Descripcion", "Importe"]
     assert report.rows_in == 3
     assert report.rows_out == 1
     assert report.duplicates_removed == 1
@@ -54,8 +54,8 @@ def test_export_cleaned_excel(tmp_path, config):
     out = export_cleaned(columns, rows, report, tmp_path / "limpio.xlsx")
     assert out.exists()
     wb = load_workbook(out)
-    assert wb.sheetnames == ["Datos", "Informe"]
-    ws = wb["Datos"]
+    assert wb.sheetnames == ["Resumen Gerencial", "Datos Limpios", "Informe"]
+    ws = wb["Datos Limpios"]
     assert ws["A1"].value == "Fecha"
     assert ws.max_row == 2
-    assert float(ws["D2"].value) == 1200.00
+    assert float(ws["E2"].value) == 1200.00

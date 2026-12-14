@@ -1,104 +1,162 @@
-"""Genera 3 archivos 'sucios' de ejemplo (Excel + CSV) para la demo.
+"""Genera 4 reportes de ventas 'sucios' de sucursales en Perú.
 
-Cada archivo simula lo que entrega un cliente real al final de mes:
-encabezados distintos, fechas en 4 formatos, importes con coma decimal
-y símbolos de moneda, textos con mayúsculas/espacios, filas vacías,
-centinelas N/A y duplicados entre archivos.
+Cada archivo simula lo que envía una sucursal a fin de mes:
+    - Filas vacías al inicio (el encabezado NO está en la fila 1)
+    - Encabezados inconsistentes por sucursal
+      (Cliente / Nombre Cliente / CLIENTE / Cliente / Razón Social…)
+    - Fechas en formatos mezclados (dd/mm/aaaa, ISO, texto largo, US)
+    - Importes como texto con S/, coma decimal o separador de miles
+    - Textos con espacios extra y MAYÚSCULAS/minúsculas mezcladas
+    - Filas duplicadas dentro del archivo y entre sucursales
+    - Al menos 15 filas de datos por archivo
 
 Ejecutar:  py -m scripts.generate_dirty
 """
 
 from __future__ import annotations
 
-import csv
 from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "samples" / "sucios"
+OUT = ROOT / "samples" / "excel_sucios"
 
 HEADER_FILL = PatternFill("solid", fgColor="C00000")
 HEADER_FONT = Font(name="Calibri", bold=True, color="FFFFFF")
+TITLE_FONT = Font(name="Calibri", bold=True, color="C00000", size=13)
 
 
-def _write_xlsx(path: Path, headers: list[str], rows: list[list[object]]) -> None:
+def _write(path: Path, title: str | None, headers: list[str], rows: list[list[object]], blank_top: int = 0) -> None:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Datos"
-    ws.append(headers)
-    for col in range(1, len(headers) + 1):
-        cell = ws.cell(row=1, column=col)
+    ws.title = "Reporte"
+    r = 1
+    if title:
+        ws.cell(row=r, column=1, value=title).font = TITLE_FONT
+        r += 1
+    for _ in range(blank_top):
+        r += 1  # filas vacías antes del encabezado
+    for col, h in enumerate(headers, start=1):
+        cell = ws.cell(row=r, column=col, value=h)
         cell.fill = HEADER_FILL
         cell.font = HEADER_FONT
+    r += 1
     for row in rows:
-        ws.append(row)
+        for col, value in enumerate(row, start=1):
+            ws.cell(row=r, column=col, value=value)
+        r += 1
     wb.save(path)
 
 
-def _write_csv(path: Path, headers: list[str], rows: list[list[object]]) -> None:
-    with path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(headers)
-        writer.writerows(rows)
-
-
-def ventas_enero() -> Path:
-    """Excel: encabezados en mayúsculas, fechas dd/mm/aaaa, importes con €."""
-    headers = ["FECHA", "CLIENTE", "PROVEEDOR", "DESCRIPCIÓN", "CANTIDAD", "PRECIO", "IMPORTE", "MONEDA"]
+def lima() -> Path:
+    """Lima: título + 2 filas vacías, encabezados en mayúsculas, S/ con coma."""
+    headers = ["FECHA", "CLIENTE", "PRODUCTO", "CANTIDAD", "PRECIO UNITARIO", "IMPORTE", "VENDEDOR"]
     rows = [
-        ["15/01/2026", "  taller hermanos ruiz ", "Nova Tech SL", "Licencias software anual", 10, "120,00 €", "1.200,00 €", "EUR"],
-        ["2026-01-18", "CAFÉ CENTRAL SL", "Oficina Total SA", "Papel A4 caja 10 paquetes", 4, "28,50", "114,00", "EUR"],
-        ["20 de enero de 2026", "Greenfield Studios", "Bright Media LLC", "Video production hours", 20, "$150.00", "$3,000.00", "USD"],
-        ["", "", "", "", "", "", "", ""],  # fila vacía
-        ["22/01/2026", "Minimarket Los Andes EIRL", "Andina Suministros SAC", "Papel bond A4 millar", 20, "S/ 18.50", "S/ 370.00", "PEN"],
-        ["25/01/2026", "N/A", "Oficina Total SA", "Tóner láser negro", 2, "59,99", "119,98", "EUR"],
-        ["28/01/2026", "Harbour Hotels Ltd", "London Creative Studio Ltd", "Brand identity package", 1, "£1,800.00", "£1,800.00", "GBP"],
+        ["05/01/2026", "  minimarket los andes ", "Papel bond A4 millar", 20, "S/ 18,50", "S/ 370,00", "J. Quispe"],
+        ["2026-01-08", "CAFÉ CENTRAL", "Tóner láser HP 26A", 5, "S/ 210,00", "S/ 1.050,00", "J. Quispe"],
+        ["12 de enero de 2026", "Librería El Saber", "Cuadernos universitarios", 50, "S/ 6,50", "S/ 325,00", "M. Torres"],
+        ["15/01/2026", "Oficina Total", "Sillas oficina ergonómicas", 6, "S/ 320,00", "S/ 1.920,00", "M. Torres"],
+        ["01/20/2026", "Greenfield Studios", "Horas de producción de video", 20, "S/ 540,00", "S/ 10.800,00", "J. Quispe"],
+        ["22/01/2026", "Taller Hermanos Ruiz", "Licencias de software (anual)", 10, "S/ 432,00", "S/ 4.320,00", "L. Prado"],
+        ["25/01/2026", "  minimarket los andes ", "Archivadores de palanca", 40, "S/ 9,90", "S/ 396,00", "J. Quispe"],
+        ["2026-01-28", "CAFÉ CENTRAL", "Papel bond A4 millar", 15, "S/ 18,50", "S/ 277,50", "M. Torres"],
+        ["30/01/2026", "Librería El Saber", "Lapiceros caja x50", 10, "S/ 22,00", "S/ 220,00", "L. Prado"],
+        ["02/02/2026", "Oficina Total", "Mesa de oficina 120x60", 2, "S/ 540,00", "S/ 1.080,00", "M. Torres"],
+        ["05/02/2026", "Taller Hermanos Ruiz", "Soporte técnico mensual", 12, "S/ 162,00", "S/ 1.944,00", "J. Quispe"],
+        # Duplicado interno (misma fecha/cliente/producto/importe).
+        ["05/01/2026", "Minimarket Los Andes", "Papel bond A4 millar", 20, "S/ 18,50", "S/ 370,00", "J. Quispe"],
+        ["10/02/2026", "Greenfield Studios", "Paquete de motion graphics", 1, "S/ 4.500,00", "S/ 4.500,00", "L. Prado"],
+        ["12/02/2026", "CAFÉ CENTRAL", "Tóner láser HP 26A", 3, "S/ 210,00", "S/ 630,00", "J. Quispe"],
+        ["15/02/2026", "Librería El Saber", "Cuadernos universitarios", 30, "S/ 6,50", "S/ 195,00", "M. Torres"],
+        ["18/02/2026", "Oficina Total", "Archivadores de palanca", 25, "S/ 9,90", "S/ 247,50", "L. Prado"],
     ]
-    path = OUT / "ventas_enero.xlsx"
-    _write_xlsx(path, headers, rows)
+    path = OUT / "ventas_lima.xlsx"
+    _write(path, "REPORTE DE VENTAS — SUCURSAL LIMA (enero–febrero 2026)", headers, rows, blank_top=2)
     return path
 
 
-def compras_marzo() -> Path:
-    """Excel: alias distintos (Fecha de emisión, Customer...), fechas ISO/texto."""
-    headers = ["Fecha de emisión", "Customer", "Supplier", "Concepto", "Qty", "Unit Price", "Amount", "Currency"]
+def arequipa() -> Path:
+    """Arequipa: sin título, 1 fila vacía inicial, alias 'Nombre Cliente'."""
+    headers = ["Fecha", "Nombre Cliente", "Producto", "Cantidad", "Precio", "Total", "Vendedor"]
     rows = [
-        ["2026-03-10", "Taller Hermanos Ruiz", "Nova Tech SL", "Licencias software anual", 12, "120,00", "1.440,00", "EUR"],
-        ["12/03/2026", "Café Central SL", "Oficina Total SA", "Sillas oficina ergonómicas", 6, "89,00", "534,00", "EUR"],
-        ["14 March 2026", "Greenfield Studios", "Bright Media LLC", "Motion graphics package", 2, "$1,250.00", "$2,500.00", "USD"],
-        ["2026-03-15", "Minimarket Los Andes EIRL", "Andina Suministros SAC", "Archivadores de palanca", 40, "S/ 9.90", "S/ 396.00", "PEN"],
-        ["16/03/2026", "Harbour Hotels Ltd", "London Creative Studio Ltd", "SEO audit and setup", 1, "£650.00", "£650.00", "GBP"],
-        # Duplicado exacto de la fila 1 (tras normalizar) -> debe eliminarse.
-        ["10/03/2026", "TALLER HERMANOS RUIZ", "Nova Tech SL", "Licencias software anual", 12, "120,00", "1.440,00", "EUR"],
+        ["2026-01-06", "  bodega la campiña ", "Papel bond A4 millar", 12, "18.50", "222.00", "R. Mamani"],
+        ["09/01/2026", "HOTEL CASA ANDINA", "Sillas oficina ergonómicas", 4, "320.00", "1,280.00", "R. Mamani"],
+        ["13 de enero de 2026", "Librería El Saber", "Cuadernos universitarios", 40, "6.50", "260.00", "P. Ccopa"],
+        ["17/01/2026", "bodega la campiña", "Lapiceros caja x50", 8, "22.00", "176.00", "R. Mamani"],
+        ["21/01/2026", "Oficina Total", "Tóner láser HP 26A", 2, "210.00", "420.00", "P. Ccopa"],
+        ["01/24/2026", "HOTEL CASA ANDINA", "Mesa de oficina 120x60", 1, "540.00", "540.00", "R. Mamani"],
+        ["28/01/2026", "Minimarket Los Andes", "Archivadores de palanca", 30, "9.90", "297.00", "P. Ccopa"],
+        ["31/01/2026", "Librería El Saber", "Papel bond A4 millar", 18, "18.50", "333.00", "R. Mamani"],
+        ["2026-02-03", "  bodega la campiña ", "Cuadernos universitarios", 25, "6.50", "162.50", "P. Ccopa"],
+        ["06/02/2026", "HOTEL CASA ANDINA", "Lapiceros caja x50", 6, "22.00", "132.00", "R. Mamani"],
+        ["11/02/2026", "Oficina Total", "Sillas oficina ergonómicas", 3, "320.00", "960.00", "P. Ccopa"],
+        ["14/02/2026", "Minimarket Los Andes", "Tóner láser HP 26A", 4, "210.00", "840.00", "R. Mamani"],
+        ["18/02/2026", "Librería El Saber", "Archivadores de palanca", 20, "9.90", "198.00", "P. Ccopa"],
+        # Duplicado entre sucursales: misma venta que Lima (05/01, Minimarket, Papel bond, 370).
+        ["05/01/2026", "Minimarket Los Andes", "Papel bond A4 millar", 20, "18.50", "370.00", "R. Mamani"],
+        ["21/02/2026", "HOTEL CASA ANDINA", "Papel bond A4 millar", 10, "18.50", "185.00", "R. Mamani"],
+        ["25/02/2026", "bodega la campiña", "Tóner láser HP 26A", 2, "210.00", "420.00", "P. Ccopa"],
     ]
-    path = OUT / "compras_marzo.xlsx"
-    _write_xlsx(path, headers, rows)
+    path = OUT / "ventas_arequipa.xlsx"
+    _write(path, None, headers, rows, blank_top=1)
     return path
 
 
-def caja_mayo() -> Path:
-    """CSV: separador coma, importes europeos con punto de miles, duplicado con enero."""
-    headers = ["Dia", "Cliente / Razón Social", "Proveedor / Empresa", "Detalle", "Cant.", "P. Unitario", "Importe total", "Divisa"]
+def trujillo() -> Path:
+    """Trujillo: título, sin filas vacías, alias 'Cliente / Razón Social'."""
+    headers = ["FECHA DE VENTA", "Cliente / Razón Social", "PRODUCTO", "CANT.", "P. UNITARIO", "IMPORTE TOTAL", "VENDEDOR"]
     rows = [
-        ["20/05/2026", "Taller Hermanos Ruiz", "Nova Tech SL", "Hosting cloud anual", "1", "480,00", "480,00", "EUR"],
-        ["05/05/2026", "Café Central SL", "Oficina Total SA", "Mesa de oficina 120x60", "2", "149,00", "298,00", "EUR"],
-        ["18/05/2026", "Greenfield Studios", "Bright Media LLC", "Video production hours", "25", "150.00", "3,750.00", "USD"],
-        ["10/05/2026", "Minimarket Los Andes EIRL", "Andina Suministros SAC", "Toner láser HP 26A", "5", "210,00", "1.050,00", "PEN"],
-        ["09/05/2026", "Harbour Hotels Ltd", "London Creative Studio Ltd", "Social media content pack", "4", "420,00", "1,680.00", "GBP"],
-        # Duplicado de enero (misma fecha/cliente/concepto/importe tras limpiar).
-        ["15/01/2026", "taller hermanos ruiz", "Nova Tech SL", "Licencias software anual", "10", "120,00", "1.200,00", "EUR"],
-        ["", "sin datos", "-", "N/A", "", "", "", ""],
+        ["07/01/2026", "  pollería don pollo ", "Papel bond A4 millar", 9, "S/ 18,50", "S/ 166,50", "S. Vega"],
+        ["10/01/2026", "LIBRERÍA EL SABER", "Cuadernos universitarios", 35, "S/ 6,50", "S/ 227,50", "S. Vega"],
+        ["2026-01-14", "Hotel Casa Andina", "Sillas oficina ergonómicas", 5, "S/ 320,00", "S/ 1.600,00", "D. Ríos"],
+        ["18 de enero de 2026", "Bodega La Campiña", "Lapiceros caja x50", 7, "S/ 22,00", "S/ 154,00", "S. Vega"],
+        ["23/01/2026", "pollería don pollo", "Archivadores de palanca", 22, "S/ 9,90", "S/ 217,80", "D. Ríos"],
+        ["27/01/2026", "LIBRERÍA EL SABER", "Tóner láser HP 26A", 3, "S/ 210,00", "S/ 630,00", "S. Vega"],
+        ["01/30/2026", "Hotel Casa Andina", "Mesa de oficina 120x60", 2, "S/ 540,00", "S/ 1.080,00", "D. Ríos"],
+        ["02/02/2026", "Bodega La Campiña", "Papel bond A4 millar", 14, "S/ 18,50", "S/ 259,00", "S. Vega"],
+        ["05/02/2026", "  pollería don pollo ", "Cuadernos universitarios", 28, "S/ 6,50", "S/ 182,00", "D. Ríos"],
+        ["09/02/2026", "LIBRERÍA EL SABER", "Archivadores de palanca", 15, "S/ 9,90", "S/ 148,50", "S. Vega"],
+        ["13/02/2026", "Hotel Casa Andina", "Lapiceros caja x50", 5, "S/ 22,00", "S/ 110,00", "D. Ríos"],
+        ["17/02/2026", "Bodega La Campiña", "Tóner láser HP 26A", 2, "S/ 210,00", "S/ 420,00", "S. Vega"],
+        ["20/02/2026", "pollería don pollo", "Sillas oficina ergonómicas", 2, "S/ 320,00", "S/ 640,00", "D. Ríos"],
+        ["24/02/2026", "LIBRERÍA EL SABER", "Papel bond A4 millar", 16, "S/ 18,50", "S/ 296,00", "S. Vega"],
+        ["27/02/2026", "Hotel Casa Andina", "Cuadernos universitarios", 20, "S/ 6,50", "S/ 130,00", "D. Ríos"],
     ]
-    path = OUT / "caja_mayo.csv"
-    _write_csv(path, headers, rows)
+    path = OUT / "ventas_trujillo.xlsx"
+    _write(path, "REPORTE DE VENTAS — SUCURSAL TRUJILLO (enero–febrero 2026)", headers, rows, blank_top=0)
+    return path
+
+
+def cusco() -> Path:
+    """Cusco: 3 filas vacías iniciales, alias en inglés (Date/Customer...)."""
+    headers = ["Date", "Customer", "Description", "Qty", "Unit Price", "Amount", "Sales Rep"]
+    rows = [
+        ["08/01/2026", "  andes travel tours ", "Papel bond A4 millar", 11, "18.50", "203.50", "K. Huamán"],
+        ["2026-01-11", "HOTEL INKA PALACE", "Sillas oficina ergonómicas", 6, "320.00", "1,920.00", "K. Huamán"],
+        ["16 de enero de 2026", "Librería El Saber", "Cuadernos universitarios", 45, "6.50", "292.50", "Y. Quispe"],
+        ["20/01/2026", "andes travel tours", "Lapiceros caja x50", 9, "22.00", "198.00", "K. Huamán"],
+        ["24/01/2026", "HOTEL INKA PALACE", "Mesa de oficina 120x60", 2, "540.00", "1,080.00", "Y. Quispe"],
+        ["01/27/2026", "Bodega La Campiña", "Archivadores de palanca", 18, "9.90", "178.20", "K. Huamán"],
+        ["30/01/2026", "andes travel tours", "Tóner láser HP 26A", 3, "210.00", "630.00", "Y. Quispe"],
+        ["03/02/2026", "HOTEL INKA PALACE", "Papel bond A4 millar", 13, "18.50", "240.50", "K. Huamán"],
+        ["07/02/2026", "Librería El Saber", "Archivadores de palanca", 24, "9.90", "237.60", "Y. Quispe"],
+        ["10/02/2026", "  andes travel tours ", "Cuadernos universitarios", 32, "6.50", "208.00", "K. Huamán"],
+        ["14/02/2026", "HOTEL INKA PALACE", "Lapiceros caja x50", 7, "22.00", "154.00", "Y. Quispe"],
+        ["18/02/2026", "Bodega La Campiña", "Sillas oficina ergonómicas", 3, "320.00", "960.00", "K. Huamán"],
+        ["21/02/2026", "andes travel tours", "Tóner láser HP 26A", 2, "210.00", "420.00", "Y. Quispe"],
+        ["25/02/2026", "HOTEL INKA PALACE", "Cuadernos universitarios", 22, "6.50", "143.00", "K. Huamán"],
+        ["28/02/2026", "Librería El Saber", "Papel bond A4 millar", 17, "18.50", "314.50", "Y. Quispe"],
+    ]
+    path = OUT / "ventas_cusco.xlsx"
+    _write(path, None, headers, rows, blank_top=3)
     return path
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (ventas_enero, compras_marzo, caja_mayo):
+    for fn in (lima, arequipa, trujillo, cusco):
         print(f"Creado: {fn()}")
 
 
